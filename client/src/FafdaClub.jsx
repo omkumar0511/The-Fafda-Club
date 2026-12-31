@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
-import { dishes, story } from "./fafdaData";
+import { dishes as localDishes, story } from "./fafdaData";
+import { fetchDishes } from "./api/dishes";
 import "./FafdaClub.css";
 
 const STRIPS = [
@@ -108,8 +109,20 @@ function Reveal({ children, delay }) {
 }
 
 export default function FafdaClub() {
+  const [dishList, setDishList] = useState(localDishes);
   const [active, setActive] = useState("fafda");
-  const dish = dishes.find((d) => d.id === active);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    fetchDishes({ signal: controller.signal })
+      .then(({ dishes: loaded }) => {
+        if (loaded.length > 0) setDishList(loaded);
+      })
+      .catch(() => {});
+    return () => controller.abort();
+  }, []);
+
+  const dish = dishList.find((d) => d.id === active) || dishList[0] || localDishes[0];
 
   return (
     <main className="fc">
@@ -134,7 +147,7 @@ export default function FafdaClub() {
 
       <h2 className="fc-heading">The complete plate</h2>
       <section className="fc-grid">
-        {dishes.map((d, i) => (
+        {dishList.map((d, i) => (
           <Reveal key={d.id} delay={i * 100}>
             <article style={{ borderTopColor: d.color }}>
               <h3>{d.name}</h3>

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   ACCOMPANIMENTS,
   DISH_COLORS,
@@ -6,17 +6,54 @@ import {
   JALEBI_WEIGHTS,
   MENU_ITEMS,
 } from "../data/siteData.js";
+import { fetchDishes, formatPrice } from "../api/dishes.js";
 import { useCart } from "../context/CartContext.jsx";
 import "./MenuPage.css";
+
+const DEFAULT_PORTIONS = Object.fromEntries(MENU_ITEMS.map((item) => [item.id, item.portion]));
+const CHAI_ITEM = MENU_ITEMS.find((item) => item.id === "chai");
 
 export default function MenuPage() {
   const { addItem } = useCart();
 
+  const [menuItems, setMenuItems] = useState(MENU_ITEMS);
+  const [dataSource, setDataSource] = useState("loading");
   const [fafdaWeight, setFafdaWeight] = useState("250 g");
   const [jalebiWeight, setJalebiWeight] = useState("250 g");
   const [selectedSides, setSelectedSides] = useState(["kadhi", "sambharo", "marcha"]);
   const [plateStatus, setPlateStatus] = useState("");
   const [addedId, setAddedId] = useState("");
+
+  useEffect(() => {
+    const controller = new AbortController();
+    fetchDishes({ signal: controller.signal })
+      .then(({ dishes, source }) => {
+        const mapped = dishes.map((dish) => ({
+          id: dish.id,
+          name: dish.name,
+          role: dish.role,
+          color: dish.color || DISH_COLORS[dish.id] || "var(--color-steel)",
+          description: dish.text,
+          portion: dish.unit || DEFAULT_PORTIONS[dish.id] || "[Portion TBD]",
+          priceLabel: formatPrice(dish.pricePaise),
+          available: dish.available !== false,
+        }));
+        const hasChai = mapped.some((item) => item.id === "chai");
+        setMenuItems(hasChai || !CHAI_ITEM ? mapped : [...mapped, { ...CHAI_ITEM, available: true }]);
+        setDataSource(source);
+      })
+      .catch(() => {});
+    return () => controller.abort();
+  }, []);
+
+  const accompaniments = useMemo(() => {
+    return ACCOMPANIMENTS.map((side) => {
+      const live = menuItems.find((item) => item.id === side.id);
+      return live
+        ? { ...side, name: live.name, color: live.color, available: live.available !== false }
+        : { ...side, available: true };
+    });
+  }, [menuItems]);
 
   const toggleSide = (id) => {
     setSelectedSides((prev) =>
@@ -24,9 +61,9 @@ export default function MenuPage() {
     );
   };
 
-  const sideNames = ACCOMPANIMENTS.filter((a) => selectedSides.includes(a.id)).map(
-    (a) => a.name
-  );
+  const sideNames = accompaniments
+    .filter((a) => selectedSides.includes(a.id) && a.available)
+    .map((a) => a.name);
 
   const summaryParts = [
     `Fafda (${fafdaWeight})`,
@@ -49,6 +86,7 @@ export default function MenuPage() {
   };
 
   const handleAddMenuItem = (item) => {
+    if (!item.available) return;
     addItem({
       key: `item|${item.id}`,
       name: item.name,
@@ -125,7 +163,7 @@ export default function MenuPage() {
                 <small>Include the sides that complete the plate</small>
               </legend>
               <div className="accompaniment-list">
-                {ACCOMPANIMENTS.map((side) => (
+                {accompaniments.map((side) => (
                   <label
                     key={side.id}
                     className="accompaniment-row"
@@ -133,11 +171,15 @@ export default function MenuPage() {
                   >
                     <input
                       type="checkbox"
-                      checked={selectedSides.includes(side.id)}
+                      checked={Boolean(selectedSides.includes(side.id) && side.available)}
+                      disabled={!side.available}
                       onChange={() => toggleSide(side.id)}
                     />
                     <span>
-                      <span className="accompaniment-name">{side.name}</span>
+                      <span className="accompaniment-name">
+                        {side.name}
+                        {!side.available ? " (Unavailable)" : ""}
+                      </span>
                       <span className="accompaniment-detail">{side.detail}</span>
                     </span>
                   </label>
@@ -184,7 +226,7 @@ export default function MenuPage() {
             <span>Order</span>
           </div>
           <ul className="rate-board-list">
-            {MENU_ITEMS.map((item) => (
+            {menuItems.map((item) => (
               <li
                 key={item.id}
                 className="rate-row"
@@ -207,9 +249,14 @@ export default function MenuPage() {
                   <button
                     type="button"
                     className="btn-primary rate-add-btn"
+                    disabled={item.available === false}
                     onClick={() => handleAddMenuItem(item)}
                   >
-                    {addedId === item.id ? "Added" : "Add"}
+                    {item.available === false
+                      ? "Unavailable"
+                      : addedId === item.id
+                      ? "Added"
+                      : "Add"}
                   </button>
                 </div>
               </li>
@@ -219,7 +266,8 @@ export default function MenuPage() {
 
         <p className="rate-board-note">
           Prices shown as <span className="placeholder-tag">[Price TBD]</span> are placeholders
-          and will be replaced with live menu rates in a later phase.
+          until set by the owner.
+          {dataSource === "fallback" && " Showing offline dish data because the server is unavailable."}
         </p>
       </section>
     </main>

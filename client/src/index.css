@@ -93,6 +93,13 @@ select {
   border-color: var(--color-rust-hover);
 }
 
+.btn-primary:disabled {
+  background: var(--color-steel-soft);
+  border-color: var(--color-steel);
+  color: var(--color-ink-muted);
+  cursor: not-allowed;
+}
+
 .btn-secondary {
   display: inline-flex;
   align-items: center;

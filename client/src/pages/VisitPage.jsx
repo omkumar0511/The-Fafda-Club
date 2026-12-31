@@ -5,31 +5,69 @@ import "./VisitPage.css";
 export default function VisitPage() {
   const [form, setForm] = useState({ name: "", contact: "", message: "" });
   const [errors, setErrors] = useState({});
-  const [submitted, setSubmitted] = useState(false);
+  const [status, setStatus] = useState({ type: "", text: "" });
+  const [isSending, setIsSending] = useState(false);
 
   const handleChange = (e) => {
     const { name, value } = e.target;
     setForm((prev) => ({ ...prev, [name]: value }));
     setErrors((prev) => ({ ...prev, [name]: "" }));
-    setSubmitted(false);
+    setStatus({ type: "", text: "" });
   };
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
     const nextErrors = {};
     if (!form.name.trim()) nextErrors.name = "Please enter your name.";
     if (!form.contact.trim()) nextErrors.contact = "Please enter a phone number or email.";
-    if (!form.message.trim()) nextErrors.message = "Please enter a short message.";
+    if (!form.message.trim()) {
+      nextErrors.message = "Please enter a short message.";
+    } else if (form.message.trim().length < 5) {
+      nextErrors.message = "Message must be at least 5 characters.";
+    }
 
     if (Object.keys(nextErrors).length > 0) {
       setErrors(nextErrors);
-      setSubmitted(false);
+      setStatus({ type: "", text: "" });
       return;
     }
 
     setErrors({});
-    setSubmitted(true);
-    setForm({ name: "", contact: "", message: "" });
+    setIsSending(true);
+    try {
+      const res = await fetch("/api/messages", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          name: form.name.trim(),
+          contact: form.contact.trim(),
+          message: form.message.trim(),
+        }),
+      });
+      const data = await res.json().catch(() => ({}));
+
+      if (!res.ok) {
+        if (data.fields) setErrors(data.fields);
+        setStatus({
+          type: "error",
+          text: data.error || "Could not send message. Please try again later.",
+        });
+        return;
+      }
+
+      setForm({ name: "", contact: "", message: "" });
+      setStatus({
+        type: "success",
+        text: "Thanks! Your message has been received.",
+      });
+    } catch {
+      setStatus({
+        type: "error",
+        text: "Could not reach the server. Please try again when the server is running.",
+      });
+    } finally {
+      setIsSending(false);
+    }
   };
 
   return (
@@ -127,19 +165,21 @@ export default function VisitPage() {
               {errors.message && <p className="form-error">{errors.message}</p>}
             </div>
 
-            <button type="submit" className="btn-primary">
-              Send message
+            <button type="submit" className="btn-primary" disabled={isSending}>
+              {isSending ? "Sending..." : "Send message"}
             </button>
 
-            <p className="form-note">
-              Form UI only — messages are not sent yet in Phase 2.
-            </p>
-
             <div aria-live="polite">
-              {submitted && (
-                <p className="form-status">
-                  Thanks! This is a preview form for Phase 2 — your message was validated
-                  locally and was not sent.
+              {status.text && (
+                <p
+                  className="form-status"
+                  style={
+                    status.type === "error"
+                      ? { borderLeftColor: "var(--color-rust)" }
+                      : undefined
+                  }
+                >
+                  {status.text}
                 </p>
               )}
             </div>
