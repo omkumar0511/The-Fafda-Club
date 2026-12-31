@@ -1,0 +1,17 @@
+:root {
+  --color-cream: #fff5e1;
+  --color-ink: #3a2207;
+  --color-rust: #b4470b;
+  --color-besan: #e9a81c;
+  --color-jalebi: #f26b1d;
+  --color-papaya: #5f9e3a;
+  --color-chilli: #2f7d32;
+  --color-steel: #c9ced3;
+}
+
+body {
+  margin: 0;
+  background: var(--color-cream);
+  color: var(--color-ink);
+  font-family: system-ui, sans-serif;
+}
