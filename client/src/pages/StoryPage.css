@@ -1,0 +1,88 @@
+.story-section {
+  max-width: 72ch;
+  padding: 28px 0;
+  border-top: 1px solid var(--color-steel);
+}
+
+.story-section h2 {
+  margin: 0 0 12px;
+  font-family: var(--font-display);
+  font-size: clamp(1.4rem, 3vw, 1.85rem);
+  color: var(--color-rust);
+}
+
+.story-section p {
+  margin: 0 0 14px;
+  font-size: 1.04rem;
+  line-height: 1.65;
+}
+
+.story-section p:last-child {
+  margin-bottom: 0;
+}
+
+.plate-ledger {
+  list-style: none;
+  margin: 18px 0 0;
+  padding: 0;
+  border: 1px solid var(--color-steel);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  overflow: hidden;
+}
+
+.plate-ledger-item {
+  padding: 16px 20px;
+  border-left: 6px solid var(--dish-color, var(--color-steel));
+  border-bottom: 1px solid var(--color-steel);
+}
+
+.plate-ledger-item:last-child {
+  border-bottom: 0;
+}
+
+.plate-ledger-role {
+  display: block;
+  font-size: 0.82rem;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--color-ink-muted);
+}
+
+.plate-ledger-name {
+  margin: 2px 0 6px;
+  font-family: var(--font-display);
+  font-size: 1.2rem;
+  color: var(--color-ink);
+}
+
+.plate-ledger-text {
+  margin: 0;
+  font-size: 0.98rem;
+  color: var(--color-ink);
+}
+
+.story-callout {
+  margin-top: 20px;
+  padding: 18px 22px;
+  background: var(--color-surface);
+  border: 1px solid var(--color-steel);
+  border-left: 6px solid var(--color-jalebi);
+  border-radius: var(--radius-sm);
+}
+
+.story-callout h3 {
+  margin: 0 0 6px;
+  font-family: var(--font-display);
+  font-size: 1.15rem;
+  color: var(--color-ink);
+}
+
+.story-callout p {
+  margin: 0;
+  font-size: 0.98rem;
+}
+
+.story-cta {
+  margin-top: 28px;
+}

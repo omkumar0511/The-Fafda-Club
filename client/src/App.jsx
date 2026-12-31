@@ -1,12 +1,26 @@
 import { BrowserRouter, Route, Routes } from "react-router-dom";
+import { CartProvider } from "./context/CartContext.jsx";
+import Layout from "./components/Layout.jsx";
 import FafdaClub from "./FafdaClub.jsx";
+import MenuPage from "./pages/MenuPage.jsx";
+import StoryPage from "./pages/StoryPage.jsx";
+import VisitPage from "./pages/VisitPage.jsx";
+import CartPage from "./pages/CartPage.jsx";
 
 export default function App() {
   return (
-    <BrowserRouter>
-      <Routes>
-        <Route path="/" element={<FafdaClub />} />
-      </Routes>
-    </BrowserRouter>
+    <CartProvider>
+      <BrowserRouter>
+        <Layout>
+          <Routes>
+            <Route path="/" element={<FafdaClub />} />
+            <Route path="/menu" element={<MenuPage />} />
+            <Route path="/story" element={<StoryPage />} />
+            <Route path="/visit" element={<VisitPage />} />
+            <Route path="/cart" element={<CartPage />} />
+          </Routes>
+        </Layout>
+      </BrowserRouter>
+    </CartProvider>
   );
 }

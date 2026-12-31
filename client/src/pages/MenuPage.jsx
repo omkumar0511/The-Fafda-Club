@@ -1,0 +1,227 @@
+import { useState } from "react";
+import {
+  ACCOMPANIMENTS,
+  DISH_COLORS,
+  FAFDA_WEIGHTS,
+  JALEBI_WEIGHTS,
+  MENU_ITEMS,
+} from "../data/siteData.js";
+import { useCart } from "../context/CartContext.jsx";
+import "./MenuPage.css";
+
+export default function MenuPage() {
+  const { addItem } = useCart();
+
+  const [fafdaWeight, setFafdaWeight] = useState("250 g");
+  const [jalebiWeight, setJalebiWeight] = useState("250 g");
+  const [selectedSides, setSelectedSides] = useState(["kadhi", "sambharo", "marcha"]);
+  const [plateStatus, setPlateStatus] = useState("");
+  const [addedId, setAddedId] = useState("");
+
+  const toggleSide = (id) => {
+    setSelectedSides((prev) =>
+      prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id]
+    );
+  };
+
+  const sideNames = ACCOMPANIMENTS.filter((a) => selectedSides.includes(a.id)).map(
+    (a) => a.name
+  );
+
+  const summaryParts = [
+    `Fafda (${fafdaWeight})`,
+    jalebiWeight !== "None" ? `Jalebi (${jalebiWeight})` : null,
+    sideNames.length ? `with ${sideNames.join(", ")}` : "no accompaniments",
+  ].filter(Boolean);
+
+  const plateSummary = summaryParts.join(" · ");
+
+  const handleAddPlate = () => {
+    const key = `plate|${fafdaWeight}|${jalebiWeight}|${[...selectedSides].sort().join(",")}`;
+    addItem({
+      key,
+      name: "Custom Fafda Plate",
+      detail: plateSummary,
+      color: DISH_COLORS.fafda,
+      priceLabel: "[Price TBD]",
+    });
+    setPlateStatus("Added custom plate to cart.");
+  };
+
+  const handleAddMenuItem = (item) => {
+    addItem({
+      key: `item|${item.id}`,
+      name: item.name,
+      detail: item.portion,
+      color: item.color,
+      priceLabel: item.priceLabel,
+    });
+    setAddedId(item.id);
+    window.setTimeout(() => {
+      setAddedId((current) => (current === item.id ? "" : current));
+    }, 1600);
+  };
+
+  return (
+    <main className="page-shell">
+      <h1 className="page-title">Menu &amp; Rate Board</h1>
+      <p className="page-lead">
+        Choose the complete plate by weight or add individual items from the counter rate board.
+      </p>
+
+      <section className="menu-section" aria-labelledby="builder-heading">
+        <div className="plate-builder">
+          <div className="plate-builder-header">
+            <h2 id="builder-heading">Build your plate</h2>
+            <span className="placeholder-tag">Pickup prices: [Price TBD]</span>
+          </div>
+
+          <div className="plate-builder-body">
+            <fieldset className="builder-group" style={{ "--group-color": DISH_COLORS.fafda }}>
+              <legend className="builder-legend">
+                Fafda by weight
+                <small>Crisp besan strips with ajwain and black pepper</small>
+              </legend>
+              <div className="weight-options">
+                {FAFDA_WEIGHTS.map((weight) => (
+                  <label key={weight} className="weight-option">
+                    <input
+                      type="radio"
+                      name="fafda-weight"
+                      value={weight}
+                      checked={fafdaWeight === weight}
+                      onChange={() => setFafdaWeight(weight)}
+                    />
+                    <span>{weight}</span>
+                  </label>
+                ))}
+              </div>
+            </fieldset>
+
+            <fieldset className="builder-group" style={{ "--group-color": DISH_COLORS.jalebi }}>
+              <legend className="builder-legend">
+                Jalebi by weight
+                <small>Warm syrup-soaked spirals — optional sweet partner</small>
+              </legend>
+              <div className="weight-options">
+                {JALEBI_WEIGHTS.map((weight) => (
+                  <label key={weight} className="weight-option">
+                    <input
+                      type="radio"
+                      name="jalebi-weight"
+                      value={weight}
+                      checked={jalebiWeight === weight}
+                      onChange={() => setJalebiWeight(weight)}
+                    />
+                    <span>{weight}</span>
+                  </label>
+                ))}
+              </div>
+            </fieldset>
+
+            <fieldset className="builder-group" style={{ "--group-color": "var(--color-steel)" }}>
+              <legend className="builder-legend">
+                Accompaniments
+                <small>Include the sides that complete the plate</small>
+              </legend>
+              <div className="accompaniment-list">
+                {ACCOMPANIMENTS.map((side) => (
+                  <label
+                    key={side.id}
+                    className="accompaniment-row"
+                    style={{ "--item-color": side.color }}
+                  >
+                    <input
+                      type="checkbox"
+                      checked={selectedSides.includes(side.id)}
+                      onChange={() => toggleSide(side.id)}
+                    />
+                    <span>
+                      <span className="accompaniment-name">{side.name}</span>
+                      <span className="accompaniment-detail">{side.detail}</span>
+                    </span>
+                  </label>
+                ))}
+              </div>
+            </fieldset>
+          </div>
+
+          <div className="plate-builder-footer">
+            <div>
+              <p className="plate-summary-label">Your plate</p>
+              <p className="plate-summary-text">{plateSummary}</p>
+            </div>
+            <div className="plate-summary-actions">
+              <span className="rate-price">[Price TBD]</span>
+              <button type="button" className="btn-primary" onClick={handleAddPlate}>
+                Add plate to cart
+              </button>
+            </div>
+          </div>
+          <div aria-live="polite">
+            {plateStatus && (
+              <p className="inline-status" style={{ padding: "0 20px 16px" }}>
+                {plateStatus}
+              </p>
+            )}
+          </div>
+        </div>
+      </section>
+
+      <section className="menu-section" aria-labelledby="rate-board-heading">
+        <h2 id="rate-board-heading" className="section-heading">
+          Shop Rate Board
+        </h2>
+        <p className="section-sub">
+          Each item keeps its plate colour across the counter board.
+        </p>
+
+        <div className="rate-board">
+          <div className="rate-board-head" aria-hidden="true">
+            <span>Item</span>
+            <span>Portion</span>
+            <span>Rate</span>
+            <span>Order</span>
+          </div>
+          <ul className="rate-board-list">
+            {MENU_ITEMS.map((item) => (
+              <li
+                key={item.id}
+                className="rate-row"
+                style={{ "--dish-color": item.color }}
+              >
+                <div>
+                  <div className="rate-item-head">
+                    <span className="dish-swatch" aria-hidden="true" />
+                    <h3 className="rate-item-name">{item.name}</h3>
+                  </div>
+                  <p className="rate-item-desc">{item.description}</p>
+                </div>
+
+                <div className="rate-meta">
+                  <span className="rate-portion">{item.portion}</span>
+                  <span className="rate-price">{item.priceLabel}</span>
+                </div>
+
+                <div className="rate-action">
+                  <button
+                    type="button"
+                    className="btn-primary rate-add-btn"
+                    onClick={() => handleAddMenuItem(item)}
+                  >
+                    {addedId === item.id ? "Added" : "Add"}
+                  </button>
+                </div>
+              </li>
+            ))}
+          </ul>
+        </div>
+
+        <p className="rate-board-note">
+          Prices shown as <span className="placeholder-tag">[Price TBD]</span> are placeholders
+          and will be replaced with live menu rates in a later phase.
+        </p>
+      </section>
+    </main>
+  );
+}
