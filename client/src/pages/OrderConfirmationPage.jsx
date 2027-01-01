@@ -1,6 +1,8 @@
 import { useEffect, useState } from "react";
 import { Link, useLocation, useParams } from "react-router-dom";
 import { formatPrice } from "../api/dishes.js";
+import ThermalReceipt from "../components/ThermalReceipt.jsx";
+import { downloadReceiptPdf } from "../utils/receiptPdf.js";
 import "./OrderConfirmationPage.css";
 
 function formatPaymentLabel(order) {
@@ -21,6 +23,9 @@ export default function OrderConfirmationPage() {
   const [order, setOrder] = useState(stateOrder);
   const [loading, setLoading] = useState(!stateOrder);
   const [error, setError] = useState("");
+  const [pdfBusy, setPdfBusy] = useState(false);
+  const [pdfError, setPdfError] = useState("");
+  const [printSeq, setPrintSeq] = useState(0);
 
   useEffect(() => {
     if (stateOrder) return;
@@ -39,6 +44,30 @@ export default function OrderConfirmationPage() {
       .finally(() => setLoading(false));
     return () => controller.abort();
   }, [orderNumber, stateOrder]);
+
+  useEffect(() => {
+    if (printSeq === 0) return;
+    const timer = window.setTimeout(() => {
+      window.print();
+    }, 60);
+    return () => window.clearTimeout(timer);
+  }, [printSeq]);
+
+  const handleDownloadPdf = async () => {
+    setPdfError("");
+    setPdfBusy(true);
+    try {
+      await downloadReceiptPdf(order, { isReprint: false });
+    } catch {
+      setPdfError("Could not generate receipt PDF. Please try Print Receipt instead.");
+    } finally {
+      setPdfBusy(false);
+    }
+  };
+
+  const handlePrint = () => {
+    setPrintSeq((n) => n + 1);
+  };
 
   if (loading) {
     return (
@@ -140,14 +169,33 @@ export default function OrderConfirmationPage() {
         </div>
       </div>
 
+      {pdfError && <p className="form-error" style={{ marginTop: 12 }}>{pdfError}</p>}
+
       <div className="confirmation-actions">
-        <Link to="/menu" className="btn-primary">
+        <button
+          type="button"
+          className="btn-primary"
+          disabled={pdfBusy}
+          onClick={handleDownloadPdf}
+        >
+          {pdfBusy ? "Creating PDF…" : "Download Receipt (PDF)"}
+        </button>
+        <button
+          type="button"
+          className="btn-secondary"
+          onClick={handlePrint}
+        >
+          Print Receipt
+        </button>
+        <Link to="/menu" className="btn-quiet" style={{ minHeight: 44, padding: "10px 18px" }}>
           Order again
         </Link>
-        <Link to="/" className="btn-secondary">
+        <Link to="/" className="btn-quiet" style={{ minHeight: 44, padding: "10px 18px" }}>
           Back to Home
         </Link>
       </div>
+
+      <ThermalReceipt key={`${order.orderNumber}-${printSeq}`} order={order} isReprint={false} />
     </main>
   );
 }

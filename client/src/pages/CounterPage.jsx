@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { formatPrice } from "../api/dishes.js";
 import ThermalReceipt from "../components/ThermalReceipt.jsx";
+import { downloadReceiptPdf } from "../utils/receiptPdf.js";
 import "./CounterPage.css";
 
 const ORDER_STATUSES = ["new", "confirmed", "preparing", "ready", "collected", "cancelled"];
@@ -447,6 +448,20 @@ export default function CounterPage() {
                     onClick={() => handlePrintReceipt(order.orderNumber)}
                   >
                     {printCount > 0 ? `Reprint receipt (${printCount})` : "Print receipt"}
+                  </button>
+
+                  <button
+                    type="button"
+                    className="btn-quiet"
+                    style={{ minHeight: 44, fontWeight: 600 }}
+                    disabled={isBusy}
+                    onClick={() =>
+                      downloadReceiptPdf(order, { isReprint: printCount > 0 }).catch(() =>
+                        setNotice({ type: "error", text: "Could not generate receipt PDF." })
+                      )
+                    }
+                  >
+                    Download PDF
                   </button>
 
                   <select
