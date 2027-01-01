@@ -389,6 +389,7 @@ export default function AdminPage() {
 
   const slotOptions = Array.from(
     new Set([
+      "06:30-07:00",
       "07:00-07:30",
       "07:30-08:00",
       "08:00-08:30",
@@ -396,6 +397,11 @@ export default function AdminPage() {
       "09:00-09:30",
       "09:30-10:00",
       "10:00-10:30",
+      "10:30-11:00",
+      "11:00-11:30",
+      "11:30-12:00",
+      "12:00-12:30",
+      "12:30-13:00",
       ...orders.map((o) => o.pickup?.slot).filter(Boolean),
     ])
   ).sort();

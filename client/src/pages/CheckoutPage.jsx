@@ -15,10 +15,20 @@ function getTodayIST() {
   return `${get("year")}-${get("month")}-${get("day")}`;
 }
 
+function addDays(dateStr, days) {
+  const [y, m, d] = dateStr.split("-").map(Number);
+  const dt = new Date(Date.UTC(y, m - 1, d + days));
+  const yr = dt.getUTCFullYear();
+  const mo = String(dt.getUTCMonth() + 1).padStart(2, "0");
+  const da = String(dt.getUTCDate()).padStart(2, "0");
+  return `${yr}-${mo}-${da}`;
+}
+
 export default function CheckoutPage() {
   const navigate = useNavigate();
   const { items, totalCount, estimatedTotalPaise, clearCart } = useCart();
   const todayIST = getTodayIST();
+  const tomorrowIST = addDays(todayIST, 1);
 
   const [name, setName] = useState("");
   const [mobile, setMobile] = useState("");
@@ -237,6 +247,26 @@ export default function CheckoutPage() {
 
               {!slotsLoading && !slotsError && slots.length === 0 && (
                 <p className="summary-note">No pickup slots configured for this date.</p>
+              )}
+
+              {!slotsLoading && slots.length > 0 && slots.every((s) => !s.available) && (
+                <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 10, margin: "6px 0 8px" }}>
+                  <p className="summary-note" style={{ margin: 0 }}>
+                    No pickup slots left for {pickupDate}.
+                  </p>
+                  {pickupDate <= todayIST && (
+                    <button
+                      type="button"
+                      className="btn-quiet"
+                      onClick={() => {
+                        setPickupDate(tomorrowIST);
+                        setFieldErrors((p) => ({ ...p, pickupDate: "", pickupSlot: "" }));
+                      }}
+                    >
+                      Pick tomorrow ({tomorrowIST})
+                    </button>
+                  )}
+                </div>
               )}
 
               {!slotsLoading && slots.length > 0 && (

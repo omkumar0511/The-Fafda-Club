@@ -10,7 +10,36 @@ export const DEFAULT_SLOTS = [
   { slot: "09:00-09:30", capacity: 10, enabled: true },
   { slot: "09:30-10:00", capacity: 10, enabled: true },
   { slot: "10:00-10:30", capacity: 10, enabled: true },
+  { slot: "10:30-11:00", capacity: 10, enabled: true },
+  { slot: "11:00-11:30", capacity: 10, enabled: true },
+  { slot: "11:30-12:00", capacity: 10, enabled: true },
 ];
+
+export const SUNDAY_EXTRA_SLOTS = [
+  { slot: "06:30-07:00", capacity: 10, enabled: true },
+  { slot: "12:00-12:30", capacity: 10, enabled: true },
+  { slot: "12:30-13:00", capacity: 10, enabled: true },
+];
+
+function isSundayDate(dateStr) {
+  const [y, m, d] = String(dateStr || "").split("-").map(Number);
+  if (!y || !m || !d) return false;
+  return new Date(Date.UTC(y, m - 1, d)).getUTCDay() === 0;
+}
+
+function mergeSundaySlots(baseSlots, defaultCapacity) {
+  const bySlot = new Map(baseSlots.map((s) => [s.slot, s]));
+  for (const extra of SUNDAY_EXTRA_SLOTS) {
+    if (!bySlot.has(extra.slot)) {
+      bySlot.set(extra.slot, {
+        slot: extra.slot,
+        capacity: Number.isFinite(defaultCapacity) ? defaultCapacity : extra.capacity,
+        enabled: true,
+      });
+    }
+  }
+  return [...bySlot.values()].sort((a, b) => a.slot.localeCompare(b.slot));
+}
 
 export async function getEffectiveSlotConfig(dateStr) {
   const override = await SlotConfig.findOne({ date: dateStr }).lean();
@@ -25,22 +54,28 @@ export async function getEffectiveSlotConfig(dateStr) {
   }
 
   const fallback = await SlotConfig.findOne({ date: "default" }).lean();
-  if (fallback && Array.isArray(fallback.slots) && fallback.slots.length > 0) {
+  const baseDefaultCap = fallback?.defaultCapacity ?? 10;
+  const baseSlots =
+    fallback && Array.isArray(fallback.slots) && fallback.slots.length > 0
+      ? fallback.slots
+      : DEFAULT_SLOTS;
+
+  if (dateStr !== "default" && isSundayDate(dateStr)) {
     return {
       date: dateStr,
-      label: fallback.label || "Standard morning slots",
+      label: "Sunday morning slots (6:30 AM–1:00 PM)",
       isOverride: false,
-      defaultCapacity: fallback.defaultCapacity ?? 10,
-      slots: fallback.slots,
+      defaultCapacity: baseDefaultCap,
+      slots: mergeSundaySlots(baseSlots, baseDefaultCap),
     };
   }
 
   return {
     date: dateStr,
-    label: "Default morning slots (configurable)",
+    label: fallback?.label || "Default morning slots (7:00 AM–12:00 PM)",
     isOverride: false,
-    defaultCapacity: 10,
-    slots: DEFAULT_SLOTS,
+    defaultCapacity: baseDefaultCap,
+    slots: baseSlots,
   };
 }
 
