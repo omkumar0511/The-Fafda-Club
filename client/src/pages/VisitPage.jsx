@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { VISIT_INFO } from "../data/siteData.js";
+import { siteInfo } from "../siteInfo.js";
 import "./VisitPage.css";
 
 export default function VisitPage() {
@@ -74,8 +74,7 @@ export default function VisitPage() {
     <main className="page-shell">
       <h1 className="page-title">Visit Us</h1>
       <p className="page-lead">
-        Shop address, phone, and morning pickup hours below are placeholders until final
-        counter details are confirmed.
+        Stop by the counter for morning pickup or send us a note below.
       </p>
 
       <div className="visit-grid">
@@ -84,19 +83,27 @@ export default function VisitPage() {
           <dl className="visit-details">
             <div>
               <dt>Address</dt>
-              <dd className="placeholder-tag">{VISIT_INFO.address}</dd>
+              <dd>{siteInfo.address}</dd>
             </div>
             <div>
               <dt>Opening Hours</dt>
-              <dd className="placeholder-tag">{VISIT_INFO.hours}</dd>
+              <dd>
+                {siteInfo.hours.map((line) => (
+                  <span key={line} style={{ display: "block" }}>
+                    {line}
+                  </span>
+                ))}
+              </dd>
             </div>
             <div>
               <dt>Phone</dt>
-              <dd className="placeholder-tag">{VISIT_INFO.phone}</dd>
+              <dd>
+                <a href={siteInfo.phoneHref}>{siteInfo.phone}</a>
+              </dd>
             </div>
             <div>
               <dt>Email</dt>
-              <dd className="placeholder-tag">{VISIT_INFO.email}</dd>
+              <dd className="placeholder-tag">{siteInfo.email}</dd>
             </div>
           </dl>
 
@@ -119,7 +126,7 @@ export default function VisitPage() {
               <path d="M12 21s-6-5.3-6-10a6 6 0 1 1 12 0c0 4.7-6 10-6 10z" />
               <circle cx="12" cy="11" r="2.2" />
             </svg>
-            <p className="placeholder-tag">{VISIT_INFO.mapLabel}</p>
+            <p className="placeholder-tag">{siteInfo.mapLabel}</p>
           </div>
         </section>
 

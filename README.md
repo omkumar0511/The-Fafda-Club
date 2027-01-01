@@ -140,7 +140,7 @@ npm run dev
 Replace every placeholder below before going live:
 - Dish prices & units/portions (via `/admin` → **Menu & Prices**, currently `pricePaise: null` / `[Price TBD]`)
 - `Masala Chai` (if sold online for pickup, add it to the MongoDB `Dish` collection; currently shown on `/menu` from static `siteData.js` as `[Price TBD]`)
-- Shop address, phone, opening hours, email, and map label in `client/src/data/siteData.js` (`VISIT_INFO`) and replace the dashed map placeholder in `client/src/pages/VisitPage.jsx`
+- Sample counter details in `client/src/siteInfo.js` (address, opening hours, phone, email placeholder, and map label) and replace the dashed map placeholder in `client/src/pages/VisitPage.jsx`
 - Pickup slot times & capacities (via `/admin` → **Slot Capacity**, including any Dussehra morning override)
 - Production `.env` secrets (`JWT_SECRET`, `MONGODB_URI`, `CLIENT_ORIGIN`) and real owner admin account
 - Absolute domain URLs for `og:image` / `og:url` / `twitter:image` in `client/index.html`

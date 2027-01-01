@@ -94,11 +94,3 @@ export const ACCOMPANIMENTS = [
 export const STORY_PLATES = MENU_ITEMS.filter((item) =>
   ["fafda", "jalebi", "kadhi", "sambharo", "marcha"].includes(item.id)
 );
-
-export const VISIT_INFO = {
-  address: "[Address placeholder — street, area, city, PIN]",
-  phone: "[Phone placeholder]",
-  hours: "[Hours placeholder — days and morning timing TBD]",
-  email: "[Email placeholder]",
-  mapLabel: "[Map area placeholder — shop pin will be added here]",
-};

@@ -1,5 +1,5 @@
 import { Link } from "react-router-dom";
-import { VISIT_INFO } from "../data/siteData.js";
+import { siteInfo } from "../siteInfo.js";
 
 export default function Footer() {
   return (
@@ -27,14 +27,20 @@ export default function Footer() {
 
         <div className="footer-placeholders">
           <h2 className="footer-heading">Counter details</h2>
-          <p>{VISIT_INFO.address}</p>
-          <p>{VISIT_INFO.hours}</p>
-          <p>{VISIT_INFO.phone}</p>
+          <p>{siteInfo.address}</p>
+          {siteInfo.hours.map((line) => (
+            <p key={line}>{line}</p>
+          ))}
+          <p>
+            <a href={siteInfo.phoneHref} style={{ color: "inherit", textDecoration: "none" }}>
+              {siteInfo.phone}
+            </a>
+          </p>
         </div>
       </div>
 
       <div className="footer-bottom">
-        <p>© {new Date().getFullYear()} The Fafda Club. Prices and shop details shown are placeholders.</p>
+        <p>© {new Date().getFullYear()} The Fafda Club. Counter details are sample data.</p>
       </div>
     </footer>
   );
