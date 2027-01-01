@@ -58,6 +58,16 @@ app.use(
 app.use(express.json({ limit: "64kb" }));
 app.use(cookieParser());
 
+app.get("/", (_req, res) => {
+  res.json({
+    service: "the-fafda-club-api",
+    status: "ok",
+    dbConnected: isDbConnected(),
+    appUrl: allowedOrigins[0] || "http://localhost:5173",
+    endpoints: ["/api/health", "/api/dishes", "/api/slots", "/api/orders", "/api/messages"],
+  });
+});
+
 app.get("/api/health", (_req, res) => {
   res.json({
     status: "ok",
