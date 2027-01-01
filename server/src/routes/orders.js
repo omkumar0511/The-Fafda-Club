@@ -10,6 +10,7 @@ import {
   releaseSlotReservation,
   reserveSlotAtomically,
 } from "../utils/slots.js";
+import { getNextTokenNumber } from "../utils/tokenCounter.js";
 
 const router = Router();
 
@@ -282,10 +283,12 @@ router.post("/", orderLimiter, async (req, res, next) => {
 
     let createdOrder = null;
     try {
+      const tokenNumber = await getNextTokenNumber(pickupDate);
       for (let attempt = 0; attempt < 3; attempt++) {
         try {
           createdOrder = await Order.create({
             orderNumber: generateOrderNumber(pickupDate),
+            tokenNumber,
             customer: { name, mobile },
             pickup: {
               date: pickupDate,
@@ -294,14 +297,17 @@ router.post("/", orderLimiter, async (req, res, next) => {
             },
             notes,
             paymentMethod,
-            paymentStatus: "pay_at_counter",
+            paymentStatus: "unpaid",
+            paidMethod: null,
+            paidAt: null,
             status: "new",
+            receiptPrintCount: 0,
             items: resolvedItems,
             totalPaise,
           });
           break;
         } catch (err) {
-          if (err?.code === 11000 && attempt < 2) continue;
+          if (err?.code === 11000 && err?.keyPattern?.orderNumber && attempt < 2) continue;
           throw err;
         }
       }
@@ -312,9 +318,13 @@ router.post("/", orderLimiter, async (req, res, next) => {
 
     return res.status(201).json({
       orderNumber: createdOrder.orderNumber,
+      tokenNumber: createdOrder.tokenNumber,
       status: createdOrder.status,
       paymentMethod: createdOrder.paymentMethod,
       paymentStatus: createdOrder.paymentStatus,
+      paidMethod: createdOrder.paidMethod,
+      paidAt: createdOrder.paidAt,
+      receiptPrintCount: createdOrder.receiptPrintCount,
       customer: createdOrder.customer,
       pickup: createdOrder.pickup,
       notes: createdOrder.notes,

@@ -1,0 +1,176 @@
+/* Hidden on screen; visible exclusively during thermal receipt printing */
+.thermal-receipt-portal {
+  display: none;
+}
+
+.thermal-receipt {
+  width: 72mm;
+  margin: 0 auto;
+  padding: 2mm 0;
+  background: #fff;
+  color: #000;
+  font-family: "Courier New", Courier, ui-monospace, monospace;
+  font-size: 11px;
+  line-height: 1.35;
+}
+
+.receipt-center {
+  text-align: center;
+}
+
+.receipt-shop-name {
+  margin: 0 0 2px;
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.receipt-shop-line {
+  margin: 0;
+  font-size: 10px;
+}
+
+.receipt-reprint {
+  margin: 6px auto 4px;
+  padding: 3px 8px;
+  border: 1.5px solid #000;
+  display: inline-block;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.receipt-divider {
+  margin: 6px 0;
+  border: 0;
+  border-top: 1px dashed #000;
+}
+
+.receipt-token-block {
+  margin: 6px 0;
+  text-align: center;
+}
+
+.receipt-token-label {
+  margin: 0;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.receipt-token-num {
+  margin: 1px 0 0;
+  font-size: 32px;
+  font-weight: 700;
+  line-height: 1.05;
+  font-variant-numeric: tabular-nums;
+}
+
+.receipt-meta {
+  margin: 0;
+  display: grid;
+  gap: 2px;
+  font-size: 10.5px;
+}
+
+.receipt-meta-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.receipt-items {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.receipt-item {
+  margin: 0 0 5px;
+  break-inside: avoid;
+  page-break-inside: avoid;
+}
+
+.receipt-item:last-child {
+  margin-bottom: 0;
+}
+
+.receipt-item-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 6px;
+  font-weight: 700;
+}
+
+.receipt-item-detail {
+  margin: 1px 0 0 12px;
+  font-size: 10px;
+}
+
+.receipt-price {
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.receipt-total-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.receipt-payment-box {
+  margin: 7px 0;
+  padding: 4px 6px;
+  border: 1px solid #000;
+  text-align: center;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.receipt-notes {
+  margin: 4px 0 0;
+  font-size: 10px;
+  word-break: break-word;
+}
+
+.receipt-footer {
+  margin: 8px 0 2px;
+  text-align: center;
+  font-size: 10.5px;
+}
+
+@media print {
+  @page {
+    size: 80mm auto;
+    margin: 4mm;
+  }
+
+  html,
+  body {
+    margin: 0 !important;
+    padding: 0 !important;
+    background: #fff !important;
+    color: #000 !important;
+  }
+
+  #root {
+    display: none !important;
+  }
+
+  .thermal-receipt-portal {
+    display: block !important;
+    width: 72mm !important;
+    margin: 0 auto !important;
+    padding: 0 !important;
+    background: #fff !important;
+    color: #000 !important;
+  }
+}

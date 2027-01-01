@@ -177,6 +177,10 @@
   border-left-color: var(--color-besan);
 }
 
+.admin-order-row[data-status="confirmed"] {
+  border-left-color: var(--color-rust);
+}
+
 .admin-order-row[data-status="preparing"] {
   border-left-color: var(--color-jalebi);
 }

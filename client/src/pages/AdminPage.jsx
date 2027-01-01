@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import { formatPrice } from "../api/dishes.js";
 import "./AdminPage.css";
 
-const ORDER_STATUSES = ["new", "preparing", "ready", "collected", "cancelled"];
+const ORDER_STATUSES = ["new", "confirmed", "preparing", "ready", "collected", "cancelled"];
 const SAFE_METHODS = new Set(["GET", "HEAD", "OPTIONS"]);
 
 function readCookie(name) {
@@ -44,6 +45,9 @@ function formatISTTimestamp(iso) {
 
 export default function AdminPage() {
   const todayIST = getTodayIST();
+  const navigate = useNavigate();
+  const location = useLocation();
+  const redirectAfterLogin = location.state?.from || "";
 
   const csrfRef = useRef("");
   const [authChecked, setAuthChecked] = useState(false);
@@ -225,6 +229,9 @@ export default function AdminPage() {
       setAdmin(data.admin);
       setLoginPassword("");
       setNotice({ type: "", text: "" });
+      if (redirectAfterLogin) {
+        navigate(redirectAfterLogin, { replace: true });
+      }
     } catch {
       setLoginError("Could not reach the server.");
     } finally {
@@ -416,6 +423,9 @@ export default function AdminPage() {
           </p>
         </div>
         <div className="admin-topbar-meta">
+          <Link to="/admin/counter" className="btn-primary">
+            Counter Screen
+          </Link>
           <button type="button" className="btn-secondary" onClick={handleLogout}>
             Sign out
           </button>

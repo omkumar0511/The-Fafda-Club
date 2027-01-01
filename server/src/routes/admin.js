@@ -25,7 +25,11 @@ router.use(requireAdmin);
 router.use(verifyRequestOrigin);
 router.use(requireCsrf);
 
-const ORDER_STATUSES = ["new", "preparing", "ready", "collected", "cancelled"];
+const ORDER_STATUSES = ["new", "confirmed", "preparing", "ready", "collected", "cancelled"];
+
+function escapeRegex(value) {
+  return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
 
 const WEIGHT_GRAMS = {
   "100 g": 100,
@@ -138,8 +142,23 @@ router.get("/orders", async (req, res, next) => {
       filter.status = rawStatus;
     }
 
+    const rawQuery = req.query.q ? String(req.query.q).trim() : "";
+    if (rawQuery) {
+      const cleanedToken = rawQuery.replace(/^#/, "").trim();
+      const escaped = escapeRegex(rawQuery);
+      const digits = rawQuery.replace(/\D/g, "");
+      const orClauses = [{ orderNumber: { $regex: escaped, $options: "i" } }];
+      if (digits) {
+        orClauses.push({ "customer.mobile": { $regex: escapeRegex(digits) } });
+      }
+      if (/^\d+$/.test(cleanedToken)) {
+        orClauses.push({ tokenNumber: Number(cleanedToken) });
+      }
+      filter.$or = orClauses;
+    }
+
     const orders = await Order.find(filter, { __v: 0 })
-      .sort({ "pickup.date": 1, "pickup.slot": 1, createdAt: 1 })
+      .sort({ "pickup.date": 1, "pickup.slot": 1, tokenNumber: 1, createdAt: 1 })
       .lean();
 
     const kitchenTotals = computeKitchenTotals(orders);
@@ -203,6 +222,64 @@ router.patch("/orders/:orderNumber/status", async (req, res, next) => {
     }
 
     return res.json({ order: order.toObject({ versionKey: false }) });
+  } catch (err) {
+    return next(err);
+  }
+});
+
+router.patch("/orders/:orderNumber/payment", async (req, res, next) => {
+  try {
+    const orderNumber = String(req.params.orderNumber || "").trim().toUpperCase();
+    const paymentStatus = String(req.body?.paymentStatus || "").trim().toLowerCase();
+    const rawMethod = req.body?.paymentMethod ? String(req.body.paymentMethod).trim().toLowerCase() : "";
+
+    if (!["paid", "unpaid"].includes(paymentStatus)) {
+      return res.status(400).json({ error: "paymentStatus must be 'paid' or 'unpaid'." });
+    }
+    if (paymentStatus === "paid" && !["cash", "upi"].includes(rawMethod)) {
+      return res.status(400).json({ error: "paymentMethod must be 'cash' or 'upi' when marking paid." });
+    }
+
+    const update =
+      paymentStatus === "paid"
+        ? { paymentStatus: "paid", paidMethod: rawMethod, paidAt: new Date() }
+        : { paymentStatus: "unpaid", paidMethod: null, paidAt: null };
+
+    const updated = await Order.findOneAndUpdate(
+      { orderNumber },
+      { $set: update },
+      { new: true, projection: { __v: 0 } }
+    ).lean();
+
+    if (!updated) {
+      return res.status(404).json({ error: "Order not found." });
+    }
+    return res.json({ order: updated });
+  } catch (err) {
+    return next(err);
+  }
+});
+
+router.post("/orders/:orderNumber/print", async (req, res, next) => {
+  try {
+    const orderNumber = String(req.params.orderNumber || "").trim().toUpperCase();
+    const updated = await Order.findOneAndUpdate(
+      { orderNumber },
+      {
+        $inc: { receiptPrintCount: 1 },
+        $set: { lastPrintedAt: new Date() },
+      },
+      { new: true, projection: { __v: 0 } }
+    ).lean();
+
+    if (!updated) {
+      return res.status(404).json({ error: "Order not found." });
+    }
+    return res.json({
+      order: updated,
+      receiptPrintCount: updated.receiptPrintCount,
+      isReprint: updated.receiptPrintCount > 1,
+    });
   } catch (err) {
     return next(err);
   }

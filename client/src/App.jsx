@@ -10,6 +10,7 @@ import CartPage from "./pages/CartPage.jsx";
 import CheckoutPage from "./pages/CheckoutPage.jsx";
 import OrderConfirmationPage from "./pages/OrderConfirmationPage.jsx";
 import AdminPage from "./pages/AdminPage.jsx";
+import CounterPage from "./pages/CounterPage.jsx";
 import NotFoundPage from "./pages/NotFoundPage.jsx";
 
 export default function App() {
@@ -115,6 +116,19 @@ export default function App() {
                     noIndex
                   />
                   <AdminPage />
+                </>
+              }
+            />
+            <Route
+              path="/admin/counter"
+              element={
+                <>
+                  <PageMeta
+                    title="Counter Screen"
+                    description="Counter order confirmation, payment tracking, and 80 mm thermal receipt printing."
+                    noIndex
+                  />
+                  <CounterPage />
                 </>
               }
             />

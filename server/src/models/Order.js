@@ -54,6 +54,11 @@ const orderSchema = new mongoose.Schema(
       unique: true,
       trim: true,
     },
+    tokenNumber: {
+      type: Number,
+      default: null,
+      min: 101,
+    },
     customer: {
       name: { type: String, required: true, trim: true, maxlength: 100 },
       mobile: { type: String, required: true, trim: true, maxlength: 20 },
@@ -76,13 +81,31 @@ const orderSchema = new mongoose.Schema(
     },
     paymentStatus: {
       type: String,
-      enum: ["pay_at_counter"],
-      default: "pay_at_counter",
+      enum: ["unpaid", "paid", "pay_at_counter"],
+      default: "unpaid",
+    },
+    paidMethod: {
+      type: String,
+      enum: ["cash", "upi", null],
+      default: null,
+    },
+    paidAt: {
+      type: Date,
+      default: null,
     },
     status: {
       type: String,
-      enum: ["new", "preparing", "ready", "collected", "cancelled"],
+      enum: ["new", "confirmed", "preparing", "ready", "collected", "cancelled"],
       default: "new",
+    },
+    receiptPrintCount: {
+      type: Number,
+      default: 0,
+      min: 0,
+    },
+    lastPrintedAt: {
+      type: Date,
+      default: null,
     },
     items: {
       type: [orderItemSchema],
@@ -99,5 +122,9 @@ const orderSchema = new mongoose.Schema(
 );
 
 orderSchema.index({ "pickup.date": 1, "pickup.slot": 1 });
+orderSchema.index(
+  { "pickup.date": 1, tokenNumber: 1 },
+  { unique: true, partialFilterExpression: { tokenNumber: { $type: "number" } } }
+);
 
 export const Order = mongoose.model("Order", orderSchema);

@@ -3,6 +3,15 @@ import { Link, useLocation, useParams } from "react-router-dom";
 import { formatPrice } from "../api/dishes.js";
 import "./OrderConfirmationPage.css";
 
+function formatPaymentLabel(order) {
+  if (order.paymentStatus === "paid") {
+    const method = (order.paidMethod || order.paymentMethod) === "upi" ? "UPI" : "Cash";
+    return `PAID — ${method}`;
+  }
+  const preferred = order.paymentMethod === "upi" ? "UPI" : "Cash";
+  return `Payment due at counter (${preferred})`;
+}
+
 export default function OrderConfirmationPage() {
   const { orderNumber } = useParams();
   const location = useLocation();
@@ -56,14 +65,21 @@ export default function OrderConfirmationPage() {
     <main className="page-shell">
       <h1 className="page-title">Pickup Order Confirmed</h1>
       <p className="page-lead">
-        Show this order number at the counter when picking up your plate. Payment is due at
-        the counter.
+        Show your token number at the counter when picking up your plate.
       </p>
 
       <div className="confirmation-slip">
         <div className="confirmation-head">
-          <p className="confirmation-kicker">Order Number</p>
-          <p className="confirmation-number">{order.orderNumber}</p>
+          {order.tokenNumber != null && (
+            <div>
+              <p className="confirmation-kicker">Token Number</p>
+              <p className="confirmation-token-value">#{order.tokenNumber}</p>
+            </div>
+          )}
+          <div>
+            <p className="confirmation-kicker">Order Number</p>
+            <p className="confirmation-number">{order.orderNumber}</p>
+          </div>
         </div>
 
         <div className="confirmation-body">
@@ -86,9 +102,7 @@ export default function OrderConfirmationPage() {
             </div>
             <div>
               <dt>Payment</dt>
-              <dd>
-                {order.paymentMethod === "upi" ? "UPI at counter" : "Cash at counter"}
-              </dd>
+              <dd>{formatPaymentLabel(order)}</dd>
             </div>
             <div>
               <dt>Status</dt>
@@ -120,7 +134,7 @@ export default function OrderConfirmationPage() {
           </ul>
 
           <div className="confirmation-total">
-            <span>Total due at counter</span>
+            <span>{order.paymentStatus === "paid" ? "Total paid" : "Total due at counter"}</span>
             <span className="summary-item-price">{formatPrice(order.totalPaise)}</span>
           </div>
         </div>
