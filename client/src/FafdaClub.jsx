@@ -108,6 +108,8 @@ function Reveal({ children, delay }) {
   );
 }
 
+const PLATE_IDS = new Set(["fafda", "jalebi", "kadhi", "sambharo", "marcha"]);
+
 export default function FafdaClub() {
   const [dishList, setDishList] = useState(localDishes);
   const [active, setActive] = useState("fafda");
@@ -116,7 +118,8 @@ export default function FafdaClub() {
     const controller = new AbortController();
     fetchDishes({ signal: controller.signal })
       .then(({ dishes: loaded }) => {
-        if (loaded.length > 0) setDishList(loaded);
+        const plateOnly = loaded.filter((d) => PLATE_IDS.has(d.id));
+        if (plateOnly.length > 0) setDishList(plateOnly);
       })
       .catch(() => {});
     return () => controller.abort();

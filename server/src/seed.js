@@ -37,6 +37,28 @@ async function seed() {
       },
     }));
 
+    ops.push({
+      updateOne: {
+        filter: { slug: "chai" },
+        update: {
+          $set: {
+            slug: "chai",
+            name: "Masala Chai",
+            role: "Alongside",
+            text: "A common drink served alongside the fafda plate.",
+            color: "#b4470b",
+            order: dishes.length,
+          },
+          $setOnInsert: {
+            unit: "1 cup",
+            pricePaise: 1000,
+            available: true,
+          },
+        },
+        upsert: true,
+      },
+    });
+
     const result = await Dish.bulkWrite(ops);
     const totalDishes = await Dish.countDocuments();
 
