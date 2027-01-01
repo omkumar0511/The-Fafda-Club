@@ -3,11 +3,14 @@ import { fileURLToPath } from "node:url";
 import dotenv from "dotenv";
 import express from "express";
 import cors from "cors";
+import cookieParser from "cookie-parser";
 import { connectDB, isDbConnected } from "./config/db.js";
 import dishesRouter from "./routes/dishes.js";
 import messagesRouter from "./routes/messages.js";
 import slotsRouter from "./routes/slots.js";
 import ordersRouter from "./routes/orders.js";
+import adminAuthRouter from "./routes/adminAuth.js";
+import adminRouter from "./routes/admin.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 dotenv.config({ path: path.resolve(__dirname, "../../.env") });
@@ -16,8 +19,9 @@ const app = express();
 const port = Number(process.env.PORT) || 5000;
 const clientOrigin = process.env.CLIENT_ORIGIN || "http://localhost:5173";
 
-app.use(cors({ origin: clientOrigin }));
+app.use(cors({ origin: clientOrigin, credentials: true }));
 app.use(express.json({ limit: "64kb" }));
+app.use(cookieParser());
 
 app.get("/api/health", (_req, res) => {
   res.json({
@@ -31,6 +35,8 @@ app.use("/api/dishes", dishesRouter);
 app.use("/api/messages", messagesRouter);
 app.use("/api/slots", slotsRouter);
 app.use("/api/orders", ordersRouter);
+app.use("/api/admin/auth", adminAuthRouter);
+app.use("/api/admin", adminRouter);
 
 app.use((_req, res) => {
   res.status(404).json({ error: "Not found" });

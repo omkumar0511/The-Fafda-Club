@@ -81,8 +81,8 @@ const orderSchema = new mongoose.Schema(
     },
     status: {
       type: String,
-      enum: ["pending", "confirmed", "ready", "picked_up", "cancelled"],
-      default: "pending",
+      enum: ["new", "preparing", "ready", "collected", "cancelled"],
+      default: "new",
     },
     items: {
       type: [orderItemSchema],

@@ -21,6 +21,7 @@ export default function Footer() {
             <li><Link to="/story">Our Story</Link></li>
             <li><Link to="/visit">Visit</Link></li>
             <li><Link to="/cart">Cart</Link></li>
+            <li><Link to="/admin">Owner</Link></li>
           </ul>
         </div>
 

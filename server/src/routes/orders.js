@@ -286,7 +286,7 @@ router.post("/", async (req, res, next) => {
             notes,
             paymentMethod,
             paymentStatus: "pay_at_counter",
-            status: "pending",
+            status: "new",
             items: resolvedItems,
             totalPaise,
           });
