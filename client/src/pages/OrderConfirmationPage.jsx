@@ -1,0 +1,139 @@
+import { useEffect, useState } from "react";
+import { Link, useLocation, useParams } from "react-router-dom";
+import { formatPrice } from "../api/dishes.js";
+import "./OrderConfirmationPage.css";
+
+export default function OrderConfirmationPage() {
+  const { orderNumber } = useParams();
+  const location = useLocation();
+  const stateOrder =
+    location.state?.order?.orderNumber === orderNumber ? location.state.order : null;
+
+  const [order, setOrder] = useState(stateOrder);
+  const [loading, setLoading] = useState(!stateOrder);
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    if (stateOrder) return;
+    const controller = new AbortController();
+    setLoading(true);
+    setError("");
+    fetch(`/api/orders/${encodeURIComponent(orderNumber)}`, { signal: controller.signal })
+      .then(async (res) => {
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(data.error || "Order not found.");
+        setOrder(data);
+      })
+      .catch((err) => {
+        if (err.name !== "AbortError") setError(err.message);
+      })
+      .finally(() => setLoading(false));
+    return () => controller.abort();
+  }, [orderNumber, stateOrder]);
+
+  if (loading) {
+    return (
+      <main className="page-shell">
+        <h1 className="page-title">Order Confirmation</h1>
+        <p className="page-lead">Loading your pickup order slip…</p>
+      </main>
+    );
+  }
+
+  if (error || !order) {
+    return (
+      <main className="page-shell">
+        <h1 className="page-title">Order Not Found</h1>
+        <p className="page-lead">{error || "We could not find that pickup order."}</p>
+        <Link to="/menu" className="btn-primary">
+          Back to Menu
+        </Link>
+      </main>
+    );
+  }
+
+  return (
+    <main className="page-shell">
+      <h1 className="page-title">Pickup Order Confirmed</h1>
+      <p className="page-lead">
+        Show this order number at the counter when picking up your plate. Payment is due at
+        the counter.
+      </p>
+
+      <div className="confirmation-slip">
+        <div className="confirmation-head">
+          <p className="confirmation-kicker">Order Number</p>
+          <p className="confirmation-number">{order.orderNumber}</p>
+        </div>
+
+        <div className="confirmation-body">
+          <dl className="confirmation-meta">
+            <div>
+              <dt>Customer</dt>
+              <dd>{order.customer?.name}</dd>
+            </div>
+            <div>
+              <dt>Mobile</dt>
+              <dd>{order.customer?.mobile}</dd>
+            </div>
+            <div>
+              <dt>Pickup Date</dt>
+              <dd>{order.pickup?.date}</dd>
+            </div>
+            <div>
+              <dt>Pickup Slot (IST)</dt>
+              <dd>{String(order.pickup?.slot || "").replace("-", "–")}</dd>
+            </div>
+            <div>
+              <dt>Payment</dt>
+              <dd>
+                {order.paymentMethod === "upi" ? "UPI at counter" : "Cash at counter"}
+              </dd>
+            </div>
+            <div>
+              <dt>Status</dt>
+              <dd>{order.status}</dd>
+            </div>
+          </dl>
+
+          {order.notes && (
+            <div>
+              <p className="plate-summary-label">Notes</p>
+              <p style={{ margin: 0 }}>{order.notes}</p>
+            </div>
+          )}
+
+          <ul className="confirmation-items">
+            {order.items.map((item, idx) => (
+              <li key={idx} className="confirmation-item">
+                <div>
+                  <p className="summary-item-name">
+                    {item.qty} × {item.name}
+                  </p>
+                  {item.detail && <p className="summary-item-detail">{item.detail}</p>}
+                </div>
+                <span className="summary-item-price">
+                  {formatPrice(item.lineTotalPaise)}
+                </span>
+              </li>
+            ))}
+          </ul>
+
+          <div className="confirmation-total">
+            <span>Total due at counter</span>
+            <span className="summary-item-price">{formatPrice(order.totalPaise)}</span>
+          </div>
+        </div>
+      </div>
+
+      <div className="confirmation-actions">
+        <Link to="/menu" className="btn-primary">
+          Order again
+        </Link>
+        <Link to="/" className="btn-secondary">
+          Back to Home
+        </Link>
+      </div>
+    </main>
+  );
+}

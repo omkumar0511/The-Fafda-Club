@@ -5,6 +5,8 @@ import mongoose from "mongoose";
 import { dishes } from "../../client/src/fafdaData.js";
 import { connectDB } from "./config/db.js";
 import { Dish } from "./models/Dish.js";
+import { SlotConfig } from "./models/SlotConfig.js";
+import { DEFAULT_SLOTS } from "./utils/slots.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 dotenv.config({ path: path.resolve(__dirname, "../../.env") });
@@ -36,9 +38,24 @@ async function seed() {
     }));
 
     const result = await Dish.bulkWrite(ops);
-    const total = await Dish.countDocuments();
+    const totalDishes = await Dish.countDocuments();
+
+    await SlotConfig.updateOne(
+      { date: "default" },
+      {
+        $setOnInsert: {
+          date: "default",
+          label: "Default morning slots (configurable)",
+          defaultCapacity: 10,
+          slots: DEFAULT_SLOTS,
+        },
+      },
+      { upsert: true }
+    );
+    const totalSlotConfigs = await SlotConfig.countDocuments();
+
     console.log(
-      `Seed complete: inserted=${result.upsertedCount}, matched=${result.matchedCount}, modified=${result.modifiedCount}, total=${total}`
+      `Seed complete: inserted=${result.upsertedCount}, matched=${result.matchedCount}, modified=${result.modifiedCount}, totalDishes=${totalDishes}, slotConfigs=${totalSlotConfigs}`
     );
   } finally {
     await mongoose.disconnect();

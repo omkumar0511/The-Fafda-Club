@@ -13,10 +13,28 @@ import "./MenuPage.css";
 const DEFAULT_PORTIONS = Object.fromEntries(MENU_ITEMS.map((item) => [item.id, item.portion]));
 const CHAI_ITEM = MENU_ITEMS.find((item) => item.id === "chai");
 
+const WEIGHT_GRAMS = {
+  "100 g": 100,
+  "250 g": 250,
+  "500 g": 500,
+  "1 kg": 1000,
+};
+
+function parseUnitGrams(unit) {
+  const s = String(unit || "").trim().toLowerCase();
+  const kgMatch = /^(\d+(?:\.\d+)?)\s*kg$/.exec(s);
+  if (kgMatch) return Number(kgMatch[1]) * 1000;
+  const gMatch = /^(\d+(?:\.\d+)?)\s*g(?:m|ms|rams?)?$/.exec(s);
+  if (gMatch) return Number(gMatch[1]);
+  return 100;
+}
+
 export default function MenuPage() {
   const { addItem } = useCart();
 
-  const [menuItems, setMenuItems] = useState(MENU_ITEMS);
+  const [menuItems, setMenuItems] = useState(
+    MENU_ITEMS.map((item) => ({ ...item, pricePaise: null, available: true, rawUnit: "" }))
+  );
   const [dataSource, setDataSource] = useState("loading");
   const [fafdaWeight, setFafdaWeight] = useState("250 g");
   const [jalebiWeight, setJalebiWeight] = useState("250 g");
@@ -34,12 +52,18 @@ export default function MenuPage() {
           role: dish.role,
           color: dish.color || DISH_COLORS[dish.id] || "var(--color-steel)",
           description: dish.text,
+          rawUnit: dish.unit || "",
           portion: dish.unit || DEFAULT_PORTIONS[dish.id] || "[Portion TBD]",
+          pricePaise: dish.pricePaise ?? null,
           priceLabel: formatPrice(dish.pricePaise),
           available: dish.available !== false,
         }));
         const hasChai = mapped.some((item) => item.id === "chai");
-        setMenuItems(hasChai || !CHAI_ITEM ? mapped : [...mapped, { ...CHAI_ITEM, available: true }]);
+        setMenuItems(
+          hasChai || !CHAI_ITEM
+            ? mapped
+            : [...mapped, { ...CHAI_ITEM, rawUnit: "", pricePaise: null, available: true }]
+        );
         setDataSource(source);
       })
       .catch(() => {});
@@ -50,8 +74,14 @@ export default function MenuPage() {
     return ACCOMPANIMENTS.map((side) => {
       const live = menuItems.find((item) => item.id === side.id);
       return live
-        ? { ...side, name: live.name, color: live.color, available: live.available !== false }
-        : { ...side, available: true };
+        ? {
+            ...side,
+            name: live.name,
+            color: live.color,
+            available: live.available !== false,
+            pricePaise: live.pricePaise ?? null,
+          }
+        : { ...side, available: true, pricePaise: null };
     });
   }, [menuItems]);
 
@@ -61,8 +91,12 @@ export default function MenuPage() {
     );
   };
 
-  const sideNames = accompaniments
+  const activeSideIds = accompaniments
     .filter((a) => selectedSides.includes(a.id) && a.available)
+    .map((a) => a.id);
+
+  const sideNames = accompaniments
+    .filter((a) => activeSideIds.includes(a.id))
     .map((a) => a.name);
 
   const summaryParts = [
@@ -73,14 +107,53 @@ export default function MenuPage() {
 
   const plateSummary = summaryParts.join(" · ");
 
+  const plateEstimatePaise = useMemo(() => {
+    const byId = new Map(menuItems.map((i) => [i.id, i]));
+    let total = 0;
+
+    const fafda = byId.get("fafda");
+    if (!fafda || fafda.available === false || fafda.pricePaise == null || fafda.pricePaise <= 0) {
+      return null;
+    }
+    total += Math.round(fafda.pricePaise * (WEIGHT_GRAMS[fafdaWeight] / parseUnitGrams(fafda.rawUnit)));
+
+    if (jalebiWeight !== "None") {
+      const jalebi = byId.get("jalebi");
+      if (!jalebi || jalebi.available === false || jalebi.pricePaise == null || jalebi.pricePaise <= 0) {
+        return null;
+      }
+      total += Math.round(jalebi.pricePaise * (WEIGHT_GRAMS[jalebiWeight] / parseUnitGrams(jalebi.rawUnit)));
+    }
+
+    for (const sid of activeSideIds) {
+      const side = byId.get(sid);
+      if (!side || side.available === false || side.pricePaise == null || side.pricePaise <= 0) {
+        return null;
+      }
+      total += side.pricePaise;
+    }
+
+    return total;
+  }, [menuItems, fafdaWeight, jalebiWeight, activeSideIds]);
+
+  const platePriceLabel = formatPrice(plateEstimatePaise);
+
   const handleAddPlate = () => {
-    const key = `plate|${fafdaWeight}|${jalebiWeight}|${[...selectedSides].sort().join(",")}`;
+    const sortedSides = [...activeSideIds].sort();
+    const key = `plate|${fafdaWeight}|${jalebiWeight}|${sortedSides.join(",")}`;
     addItem({
       key,
+      type: "plate",
       name: "Custom Fafda Plate",
       detail: plateSummary,
       color: DISH_COLORS.fafda,
-      priceLabel: "[Price TBD]",
+      pricePaise: plateEstimatePaise,
+      priceLabel: platePriceLabel,
+      plate: {
+        fafdaWeight,
+        jalebiWeight,
+        sides: sortedSides,
+      },
     });
     setPlateStatus("Added custom plate to cart.");
   };
@@ -89,9 +162,12 @@ export default function MenuPage() {
     if (!item.available) return;
     addItem({
       key: `item|${item.id}`,
+      type: "dish",
+      slug: item.id,
       name: item.name,
       detail: item.portion,
       color: item.color,
+      pricePaise: item.pricePaise ?? null,
       priceLabel: item.priceLabel,
     });
     setAddedId(item.id);
@@ -111,7 +187,7 @@ export default function MenuPage() {
         <div className="plate-builder">
           <div className="plate-builder-header">
             <h2 id="builder-heading">Build your plate</h2>
-            <span className="placeholder-tag">Pickup prices: [Price TBD]</span>
+            <span className="placeholder-tag">Pickup prices: {platePriceLabel}</span>
           </div>
 
           <div className="plate-builder-body">
@@ -194,7 +270,7 @@ export default function MenuPage() {
               <p className="plate-summary-text">{plateSummary}</p>
             </div>
             <div className="plate-summary-actions">
-              <span className="rate-price">[Price TBD]</span>
+              <span className="rate-price">{platePriceLabel}</span>
               <button type="button" className="btn-primary" onClick={handleAddPlate}>
                 Add plate to cart
               </button>
@@ -265,8 +341,7 @@ export default function MenuPage() {
         </div>
 
         <p className="rate-board-note">
-          Prices shown as <span className="placeholder-tag">[Price TBD]</span> are placeholders
-          until set by the owner.
+          Final totals are always calculated on the server from database prices at checkout.
           {dataSource === "fallback" && " Showing offline dish data because the server is unavailable."}
         </p>
       </section>

@@ -6,6 +6,8 @@ import MenuPage from "./pages/MenuPage.jsx";
 import StoryPage from "./pages/StoryPage.jsx";
 import VisitPage from "./pages/VisitPage.jsx";
 import CartPage from "./pages/CartPage.jsx";
+import CheckoutPage from "./pages/CheckoutPage.jsx";
+import OrderConfirmationPage from "./pages/OrderConfirmationPage.jsx";
 
 export default function App() {
   return (
@@ -18,6 +20,8 @@ export default function App() {
             <Route path="/story" element={<StoryPage />} />
             <Route path="/visit" element={<VisitPage />} />
             <Route path="/cart" element={<CartPage />} />
+            <Route path="/checkout" element={<CheckoutPage />} />
+            <Route path="/order/:orderNumber" element={<OrderConfirmationPage />} />
           </Routes>
         </Layout>
       </BrowserRouter>

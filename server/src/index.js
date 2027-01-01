@@ -6,6 +6,8 @@ import cors from "cors";
 import { connectDB, isDbConnected } from "./config/db.js";
 import dishesRouter from "./routes/dishes.js";
 import messagesRouter from "./routes/messages.js";
+import slotsRouter from "./routes/slots.js";
+import ordersRouter from "./routes/orders.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 dotenv.config({ path: path.resolve(__dirname, "../../.env") });
@@ -27,6 +29,8 @@ app.get("/api/health", (_req, res) => {
 
 app.use("/api/dishes", dishesRouter);
 app.use("/api/messages", messagesRouter);
+app.use("/api/slots", slotsRouter);
+app.use("/api/orders", ordersRouter);
 
 app.use((_req, res) => {
   res.status(404).json({ error: "Not found" });
