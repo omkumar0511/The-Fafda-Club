@@ -226,7 +226,14 @@ export default function CheckoutPage() {
               </legend>
 
               {slotsLoading && <p className="summary-note">Loading slots…</p>}
-              {slotsError && <p className="form-error">{slotsError}</p>}
+              {slotsError && (
+                <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 10, marginTop: 6 }}>
+                  <p className="form-error" style={{ margin: 0 }}>{slotsError}</p>
+                  <button type="button" className="btn-quiet" onClick={() => loadSlots(pickupDate)}>
+                    Retry
+                  </button>
+                </div>
+              )}
 
               {!slotsLoading && !slotsError && slots.length === 0 && (
                 <p className="summary-note">No pickup slots configured for this date.</p>

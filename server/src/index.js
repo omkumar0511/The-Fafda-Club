@@ -3,7 +3,9 @@ import { fileURLToPath } from "node:url";
 import dotenv from "dotenv";
 import express from "express";
 import cors from "cors";
+import helmet from "helmet";
 import cookieParser from "cookie-parser";
+import { getAllowedOrigins } from "./config/auth.js";
 import { connectDB, isDbConnected } from "./config/db.js";
 import dishesRouter from "./routes/dishes.js";
 import messagesRouter from "./routes/messages.js";
@@ -17,9 +19,42 @@ dotenv.config({ path: path.resolve(__dirname, "../../.env") });
 
 const app = express();
 const port = Number(process.env.PORT) || 5000;
-const clientOrigin = process.env.CLIENT_ORIGIN || "http://localhost:5173";
+const allowedOrigins = getAllowedOrigins();
 
-app.use(cors({ origin: clientOrigin, credentials: true }));
+app.disable("x-powered-by");
+if (process.env.NODE_ENV === "production") {
+  app.set("trust proxy", 1);
+}
+
+app.use(
+  helmet({
+    crossOriginResourcePolicy: { policy: "same-site" },
+    contentSecurityPolicy: {
+      directives: {
+        defaultSrc: ["'none'"],
+        frameAncestors: ["'none'"],
+      },
+    },
+  })
+);
+
+app.use(
+  cors({
+    origin(origin, callback) {
+      // Allow same-origin / server-to-server requests with no Origin header.
+      if (!origin) return callback(null, true);
+      const normalized = origin.replace(/\/+$/, "");
+      if (allowedOrigins.includes(normalized)) {
+        return callback(null, true);
+      }
+      return callback(null, false);
+    },
+    credentials: true,
+    allowedHeaders: ["Content-Type", "X-CSRF-Token"],
+    methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+  })
+);
+
 app.use(express.json({ limit: "64kb" }));
 app.use(cookieParser());
 

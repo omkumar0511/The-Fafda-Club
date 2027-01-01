@@ -1,6 +1,7 @@
 import { Router } from "express";
 import mongoose from "mongoose";
 import { requireAdmin } from "../middleware/requireAdmin.js";
+import { requireCsrf, verifyRequestOrigin } from "../middleware/csrf.js";
 import { Dish } from "../models/Dish.js";
 import { Message } from "../models/Message.js";
 import { Order } from "../models/Order.js";
@@ -19,8 +20,10 @@ import {
 
 const router = Router();
 
-// Protect every admin API on the server.
+// Protect every admin API on the server (auth + origin + CSRF for mutations).
 router.use(requireAdmin);
+router.use(verifyRequestOrigin);
+router.use(requireCsrf);
 
 const ORDER_STATUSES = ["new", "preparing", "ready", "collected", "cancelled"];
 

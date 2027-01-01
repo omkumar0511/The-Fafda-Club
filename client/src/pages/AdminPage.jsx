@@ -1,8 +1,14 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { formatPrice } from "../api/dishes.js";
 import "./AdminPage.css";
 
 const ORDER_STATUSES = ["new", "preparing", "ready", "collected", "cancelled"];
+const SAFE_METHODS = new Set(["GET", "HEAD", "OPTIONS"]);
+
+function readCookie(name) {
+  const match = document.cookie.match(new RegExp(`(?:^|;\\s*)${name}=([^;]*)`));
+  return match ? decodeURIComponent(match[1]) : "";
+}
 
 function getTodayIST() {
   const parts = new Intl.DateTimeFormat("en-CA", {
@@ -39,6 +45,7 @@ function formatISTTimestamp(iso) {
 export default function AdminPage() {
   const todayIST = getTodayIST();
 
+  const csrfRef = useRef("");
   const [authChecked, setAuthChecked] = useState(false);
   const [admin, setAdmin] = useState(null);
   const [loginEmail, setLoginEmail] = useState("");
@@ -61,6 +68,7 @@ export default function AdminPage() {
   // Dishes state
   const [dishes, setDishes] = useState([]);
   const [dishDrafts, setDishDrafts] = useState({});
+  const [dishesLoading, setDishesLoading] = useState(false);
 
   // Slot capacity state
   const [slotMode, setSlotMode] = useState("default"); // "default" | "date"
@@ -68,22 +76,31 @@ export default function AdminPage() {
   const [slotLabel, setSlotLabel] = useState("");
   const [slotIsOverride, setSlotIsOverride] = useState(false);
   const [slotDrafts, setSlotDrafts] = useState([]);
+  const [slotsLoading, setSlotsLoading] = useState(false);
 
   // Messages state
   const [messages, setMessages] = useState([]);
+  const [messagesLoading, setMessagesLoading] = useState(false);
 
   const apiFetch = useCallback(async (url, options = {}) => {
+    const method = (options.method || "GET").toUpperCase();
+    const csrfToken = csrfRef.current || readCookie("fc_csrf");
     const res = await fetch(url, {
       credentials: "include",
       headers: {
         ...(options.body ? { "Content-Type": "application/json" } : {}),
+        ...(!SAFE_METHODS.has(method) && csrfToken && url !== "/api/admin/auth/login"
+          ? { "X-CSRF-Token": csrfToken }
+          : {}),
         ...(options.headers || {}),
       },
       ...options,
     });
     const data = await res.json().catch(() => ({}));
+    if (data?.csrfToken) csrfRef.current = data.csrfToken;
     if (res.status === 401 && url !== "/api/admin/auth/login") {
       setAdmin(null);
+      csrfRef.current = "";
     }
     return { res, data };
   }, []);
@@ -117,50 +134,71 @@ export default function AdminPage() {
   }, [apiFetch, orderDate, showAllDates, orderSlot, orderStatus]);
 
   const loadDishes = useCallback(async () => {
-    const { res, data } = await apiFetch("/api/admin/dishes");
-    if (!res.ok) {
-      setNotice({ type: "error", text: data.error || "Could not load dishes." });
-      return;
+    setDishesLoading(true);
+    try {
+      const { res, data } = await apiFetch("/api/admin/dishes");
+      if (!res.ok) {
+        setNotice({ type: "error", text: data.error || "Could not load dishes." });
+        return;
+      }
+      const list = Array.isArray(data) ? data : [];
+      setDishes(list);
+      const nextDrafts = {};
+      for (const d of list) {
+        nextDrafts[d.slug] = {
+          unit: d.unit || "",
+          priceRupees: d.pricePaise != null ? String(d.pricePaise / 100) : "",
+          available: d.available !== false,
+        };
+      }
+      setDishDrafts(nextDrafts);
+    } catch {
+      setNotice({ type: "error", text: "Could not reach the server to load dishes." });
+    } finally {
+      setDishesLoading(false);
     }
-    const list = Array.isArray(data) ? data : [];
-    setDishes(list);
-    const nextDrafts = {};
-    for (const d of list) {
-      nextDrafts[d.slug] = {
-        unit: d.unit || "",
-        priceRupees: d.pricePaise != null ? String(d.pricePaise / 100) : "",
-        available: d.available !== false,
-      };
-    }
-    setDishDrafts(nextDrafts);
   }, [apiFetch]);
 
   const loadSlots = useCallback(async () => {
-    const target = slotMode === "default" ? "default" : slotDate;
-    const { res, data } = await apiFetch(`/api/admin/slots?date=${encodeURIComponent(target)}`);
-    if (!res.ok) {
-      setNotice({ type: "error", text: data.error || "Could not load slot settings." });
-      return;
+    setSlotsLoading(true);
+    try {
+      const target = slotMode === "default" ? "default" : slotDate;
+      const { res, data } = await apiFetch(`/api/admin/slots?date=${encodeURIComponent(target)}`);
+      if (!res.ok) {
+        setNotice({ type: "error", text: data.error || "Could not load slot settings." });
+        return;
+      }
+      setSlotLabel(data.label || "");
+      setSlotIsOverride(Boolean(data.isOverride));
+      setSlotDrafts(
+        (data.slots || []).map((s) => ({
+          slot: s.slot,
+          capacity: s.capacity,
+          enabled: s.enabled !== false,
+          bookedCount: s.bookedCount || 0,
+        }))
+      );
+    } catch {
+      setNotice({ type: "error", text: "Could not reach the server to load slots." });
+    } finally {
+      setSlotsLoading(false);
     }
-    setSlotLabel(data.label || "");
-    setSlotIsOverride(Boolean(data.isOverride));
-    setSlotDrafts(
-      (data.slots || []).map((s) => ({
-        slot: s.slot,
-        capacity: s.capacity,
-        enabled: s.enabled !== false,
-        bookedCount: s.bookedCount || 0,
-      }))
-    );
   }, [apiFetch, slotMode, slotDate]);
 
   const loadMessages = useCallback(async () => {
-    const { res, data } = await apiFetch("/api/admin/messages");
-    if (!res.ok) {
-      setNotice({ type: "error", text: data.error || "Could not load messages." });
-      return;
+    setMessagesLoading(true);
+    try {
+      const { res, data } = await apiFetch("/api/admin/messages");
+      if (!res.ok) {
+        setNotice({ type: "error", text: data.error || "Could not load messages." });
+        return;
+      }
+      setMessages(Array.isArray(data) ? data : []);
+    } catch {
+      setNotice({ type: "error", text: "Could not reach the server to load messages." });
+    } finally {
+      setMessagesLoading(false);
     }
-    setMessages(Array.isArray(data) ? data : []);
   }, [apiFetch]);
 
   useEffect(() => {
@@ -569,7 +607,12 @@ export default function AdminPage() {
           <p className="summary-note" style={{ marginBottom: 16 }}>
             Leave price empty to mark an item as unpriced ([Price TBD]) and block checkout for it.
           </p>
-          <ul className="admin-dish-list">
+          {dishesLoading ? (
+            <p className="summary-note">Loading dishes…</p>
+          ) : dishes.length === 0 ? (
+            <p className="summary-note">No dishes found in the database. Run the seed script first.</p>
+          ) : (
+            <ul className="admin-dish-list">
             {dishes.map((dish) => {
               const draft = dishDrafts[dish.slug] || { unit: "", priceRupees: "", available: true };
               return (
@@ -644,6 +687,7 @@ export default function AdminPage() {
               );
             })}
           </ul>
+          )}
         </section>
       )}
 
@@ -690,7 +734,12 @@ export default function AdminPage() {
             </div>
           </div>
 
-          <ul className="slot-edit-list">
+          {slotsLoading ? (
+            <p className="summary-note">Loading slot schedule…</p>
+          ) : slotDrafts.length === 0 ? (
+            <p className="summary-note">No slots configured yet.</p>
+          ) : (
+            <ul className="slot-edit-list">
             {slotDrafts.map((entry, idx) => (
               <li key={entry.slot} className="slot-edit-row">
                 <span className="kitchen-slot">{entry.slot.replace("-", "–")}</span>
@@ -730,6 +779,7 @@ export default function AdminPage() {
               </li>
             ))}
           </ul>
+          )}
 
           <div className="admin-btn-row">
             <button type="button" className="btn-primary" onClick={handleSaveSlots}>
@@ -747,7 +797,9 @@ export default function AdminPage() {
       {tab === "messages" && (
         <section className="admin-panel" aria-labelledby="messages-heading">
           <h2 id="messages-heading">Customer Messages ({messages.length})</h2>
-          {messages.length === 0 ? (
+          {messagesLoading ? (
+            <p className="summary-note">Loading messages…</p>
+          ) : messages.length === 0 ? (
             <p className="summary-note">No messages yet.</p>
           ) : (
             <ul className="admin-msg-list">

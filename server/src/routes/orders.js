@@ -1,5 +1,6 @@
 import crypto from "node:crypto";
 import { Router } from "express";
+import { rateLimit } from "express-rate-limit";
 import { isDbConnected } from "../config/db.js";
 import { Dish } from "../models/Dish.js";
 import { Order } from "../models/Order.js";
@@ -11,6 +12,14 @@ import {
 } from "../utils/slots.js";
 
 const router = Router();
+
+const orderLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 20,
+  standardHeaders: "draft-7",
+  legacyHeaders: false,
+  message: { error: "Too many order requests. Please wait before trying again." },
+});
 
 const WEIGHT_GRAMS = {
   "100 g": 100,
@@ -73,7 +82,7 @@ router.use((_req, res, next) => {
   return next();
 });
 
-router.post("/", async (req, res, next) => {
+router.post("/", orderLimiter, async (req, res, next) => {
   try {
     const body = req.body || {};
     const fields = {};

@@ -342,6 +342,7 @@ export default function MenuPage() {
 
         <p className="rate-board-note">
           Final totals are always calculated on the server from database prices at checkout.
+          {dataSource === "loading" && " Checking live menu rates…"}
           {dataSource === "fallback" && " Showing offline dish data because the server is unavailable."}
         </p>
       </section>

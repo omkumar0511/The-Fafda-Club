@@ -18,8 +18,20 @@ export function getJwtSecret() {
   return fallbackDevSecret;
 }
 
+export function getAllowedOrigins() {
+  const raw = process.env.CLIENT_ORIGIN || "http://localhost:5173";
+  return raw
+    .split(",")
+    .map((o) => o.trim().replace(/\/+$/, ""))
+    .filter(Boolean);
+}
+
 export function getAdminCookieName() {
   return process.env.ADMIN_COOKIE_NAME?.trim() || "fc_admin_token";
+}
+
+export function getCsrfCookieName() {
+  return process.env.CSRF_COOKIE_NAME?.trim() || "fc_csrf";
 }
 
 export function getAdminCookieOptions() {
@@ -30,4 +42,18 @@ export function getAdminCookieOptions() {
     path: "/",
     maxAge: 8 * 60 * 60 * 1000, // 8 hours
   };
+}
+
+export function getCsrfCookieOptions() {
+  return {
+    httpOnly: false,
+    sameSite: "lax",
+    secure: process.env.NODE_ENV === "production",
+    path: "/",
+    maxAge: 8 * 60 * 60 * 1000, // 8 hours
+  };
+}
+
+export function generateCsrfToken() {
+  return crypto.randomBytes(24).toString("hex");
 }

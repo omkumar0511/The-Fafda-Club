@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="The Fafda Club">
+  <circle cx="32" cy="34" r="28" fill="#c9ced3" />
+  <circle cx="32" cy="32" r="27" fill="#eef1f3" />
+  <circle cx="32" cy="32" r="22" fill="#dfe4e8" />
+  <g transform="rotate(-18 22 33)">
+    <rect x="17" y="16" width="9" height="32" rx="4" fill="#e9a81c" stroke="#c98a10" stroke-width="1.5" />
+    <circle cx="20" cy="24" r="1" fill="#7a5209" />
+    <circle cx="23" cy="34" r="1" fill="#7a5209" />
+    <circle cx="20" cy="41" r="1" fill="#7a5209" />
+  </g>
+  <path
+    d="M40 24a2 2 0 0 1 4 0a4 4 0 0 1 -8 0a6 6 0 0 1 12 0a8 8 0 0 1 -16 0"
+    fill="none"
+    stroke="#f26b1d"
+    stroke-width="3"
+    stroke-linecap="round"
+  />
+  <circle cx="42" cy="42" r="6" fill="#d9b310" stroke="#aab1b8" stroke-width="1.5" />
+  <path d="M26 48q5 -4 10 0" fill="none" stroke="#5f9e3a" stroke-width="2.5" stroke-linecap="round" />
+</svg>
